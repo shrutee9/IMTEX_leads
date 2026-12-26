@@ -1,0 +1,1204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Micromation Systems — IMTEX 2027 Lead Capture</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- jsQR for QR Code & vCard scanning -->
+    <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+    <!-- Tesseract.js for client-side Visiting Card OCR -->
+    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+    <!-- Google Font: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#eff6ff',
+                            100: '#dbeafe',
+                            500: '#3b82f6',
+                            600: '#2563eb',
+                            700: '#1d4ed8',
+                            900: '#0f172a',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+            touch-action: manipulation;
+        }
+        /* Smooth custom scrollbars for iPad */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        .pulse-dot {
+            animation: pulse-ring 2s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+        }
+        @keyframes pulse-ring {
+            0% { transform: scale(0.95); opacity: 0.9; }
+            50% { transform: scale(1.15); opacity: 0.4; }
+            100% { transform: scale(0.95); opacity: 0.9; }
+        }
+        /* Camera viewfinder overlay */
+        .viewfinder-frame {
+            box-shadow: 0 0 0 9999px rgba(15, 23, 42, 0.55);
+        }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-900 min-h-screen flex flex-col">
+
+    <!-- Top Navigation Header -->
+    <header class="bg-slate-900 text-white sticky top-0 z-30 shadow-md">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-3">
+            <!-- Branding -->
+            <div class="flex items-center gap-3 min-w-0">
+                <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-blue-600 flex items-center justify-center shrink-0 shadow-inner">
+                    <i data-lucide="cpu" class="w-6 h-6 text-white"></i>
+                </div>
+                <div class="min-w-0">
+                    <h1 class="text-base sm:text-lg font-extrabold tracking-tight leading-tight truncate">
+                        Micromation Systems
+                    </h1>
+                    <p class="text-[11px] sm:text-xs font-medium text-blue-300 tracking-wide uppercase truncate">
+                        IMTEX 2027 Lead Capture
+                    </p>
+                </div>
+            </div>
+
+            <!-- Right Controls -->
+            <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+                <!-- Sync Status Indicator -->
+                <button id="headerSyncBtn" onclick="openSettingsModal()" class="flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold transition">
+                    <span id="syncDot" class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+                    <span id="syncStatusText" class="hidden sm:inline text-slate-200">Local Mode</span>
+                </button>
+
+                <!-- Live Count Today -->
+                <button onclick="openLeadsDrawer()" class="flex items-center gap-2 px-3 sm:px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 active:scale-95 text-white text-xs sm:text-sm font-bold transition shadow-sm">
+                    <i data-lucide="users" class="w-4 h-4"></i>
+                    <span id="todayCountBadge">0</span>
+                    <span class="hidden md:inline">Today</span>
+                </button>
+
+                <!-- Settings Gear -->
+                <button onclick="openSettingsModal()" aria-label="Settings" class="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 border border-slate-700 text-slate-200 transition">
+                    <i data-lucide="settings" class="w-5 h-5"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Two-Column Workspace -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-4 sm:py-6">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 items-start">
+
+            <!-- LEFT COLUMN: Lead Details Form (7 cols on landscape iPad) -->
+            <section class="lg:col-span-7 bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6">
+                <div class="flex items-center justify-between mb-4 pb-3 border-b border-slate-100">
+                    <div class="flex items-center gap-2.5">
+                        <div class="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center">
+                            <i data-lucide="user-plus" class="w-4.5 h-4.5"></i>
+                        </div>
+                        <h2 class="text-lg font-bold text-slate-900">Visitor Details</h2>
+                    </div>
+                    <span id="autoFillBadge" class="hidden text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center gap-1">
+                        <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Auto-filled
+                    </span>
+                </div>
+
+                <form id="leadForm" class="space-y-4" onsubmit="handleSaveLead(event)">
+                    <!-- Name -->
+                    <div>
+                        <label for="leadName" class="block text-sm font-semibold text-slate-700 mb-1.5">
+                            Full Name <span class="text-red-500">*</span>
+                        </label>
+                        <div class="relative">
+                            <i data-lucide="user" class="w-5 h-5 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                            <input type="text" id="leadName" required placeholder="e.g., Rajesh Sharma"
+                                class="w-full pl-11 pr-4 py-3.5 text-base bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition">
+                        </div>
+                    </div>
+
+                    <!-- Mobile & Company Row -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label for="leadMobile" class="block text-sm font-semibold text-slate-700 mb-1.5">
+                                Mobile Number <span class="text-red-500">*</span>
+                            </label>
+                            <div class="relative">
+                                <i data-lucide="phone" class="w-5 h-5 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                                <input type="tel" id="leadMobile" required placeholder="+91 98220 00000"
+                                    class="w-full pl-11 pr-4 py-3.5 text-base bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition">
+                            </div>
+                        </div>
+
+                        <div>
+                            <label for="leadCompany" class="block text-sm font-semibold text-slate-700 mb-1.5">
+                                Company Name <span class="text-red-500">*</span>
+                            </label>
+                            <div class="relative">
+                                <i data-lucide="building-2" class="w-5 h-5 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                                <input type="text" id="leadCompany" required placeholder="e.g., Precision Gears Pvt Ltd"
+                                    class="w-full pl-11 pr-4 py-3.5 text-base bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Quick-Tap Requirement Tags -->
+                    <div>
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-sm font-semibold text-slate-700">Quick Tags (tap to add)</span>
+                            <span class="text-xs text-slate-400">Appends to notes</span>
+                        </div>
+                        <div id="quickTagsContainer" class="flex flex-wrap gap-2">
+                            <!-- Generated via JS for clean event handling -->
+                        </div>
+                    </div>
+
+                    <!-- Requirement / Notes -->
+                    <div>
+                        <label for="leadNotes" class="block text-sm font-semibold text-slate-700 mb-1.5">
+                            Requirement / Notes
+                        </label>
+                        <textarea id="leadNotes" rows="4" placeholder="Short description of CNC / motion control requirement, machine type, quantity, or follow-up timing..."
+                            class="w-full px-4 py-3 text-base bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition resize-y"></textarea>
+                    </div>
+
+                    <!-- Attached Card Status Pill -->
+                    <div id="attachedCardStatus" class="hidden flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-blue-50 border border-blue-200 text-blue-800 text-sm">
+                        <div class="flex items-center gap-2 font-medium">
+                            <i data-lucide="image" class="w-4 h-4"></i>
+                            <span>Visiting card image attached</span>
+                        </div>
+                        <button type="button" onclick="clearCapturedImage()" class="text-xs font-bold text-red-600 hover:underline px-2 py-1">
+                            Remove
+                        </button>
+                    </div>
+
+                    <!-- Action Buttons -->
+                    <div class="pt-2 flex flex-col sm:flex-row gap-3">
+                        <button type="submit" id="saveLeadBtn"
+                            class="flex-1 flex items-center justify-center gap-2.5 py-4 px-6 rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white font-bold text-base shadow-md shadow-blue-600/20 transition">
+                            <i data-lucide="save" class="w-5 h-5"></i>
+                            <span>Save Lead</span>
+                        </button>
+                        <button type="button" onclick="clearForm(true)"
+                            class="sm:w-36 flex items-center justify-center gap-2 py-4 px-5 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-[0.99] text-slate-700 font-semibold text-base border border-slate-300 transition">
+                            <i data-lucide="rotate-ccw" class="w-4.5 h-4.5"></i>
+                            <span>Clear</span>
+                        </button>
+                    </div>
+                </form>
+            </section>
+
+            <!-- RIGHT COLUMN: Smart Card & QR Scanner (5 cols on landscape iPad) -->
+            <section class="lg:col-span-5 bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6 flex flex-col gap-4">
+                <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+                    <div class="flex items-center gap-2.5">
+                        <div class="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center">
+                            <i data-lucide="scan-line" class="w-4.5 h-4.5"></i>
+                        </div>
+                        <h2 class="text-lg font-bold text-slate-900">Smart Card &amp; QR</h2>
+                    </div>
+                    <button type="button" onclick="openLiveCameraModal()" class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center gap-1.5 transition">
+                        <i data-lucide="video" class="w-3.5 h-3.5"></i> Live View
+                    </button>
+                </div>
+
+                <!-- Hidden File Inputs optimized for iPad Safari -->
+                <input type="file" id="qrFileInput" accept="image/*" capture="environment" class="hidden" onchange="handleImageUpload(event, 'qr')">
+                <input type="file" id="cardFileInput" accept="image/*" capture="environment" class="hidden" onchange="handleImageUpload(event, 'card')">
+
+                <!-- Primary Touch Capture Buttons -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <button type="button" onclick="document.getElementById('qrFileInput').click()"
+                        class="flex flex-col items-center justify-center gap-2 p-4 rounded-xl bg-slate-900 hover:bg-slate-800 active:scale-[0.98] text-white font-semibold shadow-sm transition">
+                        <div class="w-11 h-11 rounded-full bg-white/10 flex items-center justify-center">
+                            <i data-lucide="qr-code" class="w-6 h-6 text-blue-300"></i>
+                        </div>
+                        <span class="text-sm text-center leading-tight">Scan QR Code / vCard</span>
+                    </button>
+
+                    <button type="button" onclick="document.getElementById('cardFileInput').click()"
+                        class="flex flex-col items-center justify-center gap-2 p-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.98] text-white font-semibold shadow-sm transition">
+                        <div class="w-11 h-11 rounded-full bg-white/15 flex items-center justify-center">
+                            <i data-lucide="camera" class="w-6 h-6 text-indigo-100"></i>
+                        </div>
+                        <span class="text-sm text-center leading-tight">Capture Visiting Card</span>
+                    </button>
+                </div>
+
+                <!-- Preview Area -->
+                <div class="relative rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50 min-h-[220px] sm:min-h-[260px] flex flex-col items-center justify-center overflow-hidden">
+                    <!-- Empty Placeholder -->
+                    <div id="previewPlaceholder" class="text-center p-6">
+                        <div class="w-14 h-14 mx-auto mb-3 rounded-2xl bg-slate-200/70 text-slate-400 flex items-center justify-center">
+                            <i data-lucide="credit-card" class="w-7 h-7"></i>
+                        </div>
+                        <p class="text-sm font-semibold text-slate-600">No card captured yet</p>
+                        <p class="text-xs text-slate-400 mt-1 max-w-[230px] mx-auto">
+                            Tap a button above to take a photo of a visiting card or QR badge.
+                        </p>
+                    </div>
+
+                    <!-- Captured Image Preview -->
+                    <img id="cardPreviewImg" src="" alt="Captured visiting card preview" class="hidden w-full h-full max-h-[300px] object-contain bg-slate-900">
+
+                    <!-- Remove Image Floating Button -->
+                    <button type="button" id="removeImgBtn" onclick="clearCapturedImage()" class="hidden absolute top-2.5 right-2.5 p-2 rounded-full bg-slate-900/80 hover:bg-red-600 text-white shadow-md transition">
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
+                </div>
+
+                <!-- OCR Progress Bar -->
+                <div id="ocrProgressWrap" class="hidden bg-indigo-50 border border-indigo-200 rounded-xl p-3.5">
+                    <div class="flex items-center justify-between text-xs font-bold text-indigo-800 mb-1.5">
+                        <span id="ocrStatusLabel" class="flex items-center gap-1.5">
+                            <i data-lucide="loader-2" class="w-3.5 h-3.5 animate-spin"></i> Reading card text...
+                        </span>
+                        <span id="ocrPercentLabel">0%</span>
+                    </div>
+                    <div class="w-full h-2 bg-indigo-200 rounded-full overflow-hidden">
+                        <div id="ocrProgressBar" class="h-full bg-indigo-600 transition-all duration-200" style="width: 0%"></div>
+                    </div>
+                </div>
+
+                <!-- Smart Action Bar (Shown when an image is loaded) -->
+                <div id="smartActionBar" class="hidden flex flex-col gap-2">
+                    <button type="button" id="runOcrBtn" onclick="runCardOCR()"
+                        class="w-full flex items-center justify-center gap-2 py-3.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-bold text-sm shadow-sm transition">
+                        <i data-lucide="sparkles" class="w-4.5 h-4.5"></i>
+                        <span>Read Card (OCR Auto-Fill)</span>
+                    </button>
+                    <button type="button" onclick="decodeQRFromCurrentImage()"
+                        class="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs border border-slate-200 transition">
+                        <i data-lucide="scan-qr-code" class="w-4 h-4"></i>
+                        <span>Re-scan QR from this Image</span>
+                    </button>
+                </div>
+
+                <!-- Last Parsed Info Box -->
+                <div id="ocrResultBox" class="hidden bg-slate-50 border border-slate-200 rounded-xl p-3.5 text-xs space-y-1.5">
+                    <div class="flex items-center justify-between font-bold text-slate-700">
+                        <span>Smart Scan Result</span>
+                        <button type="button" onclick="document.getElementById('ocrResultBox').classList.add('hidden')" class="text-slate-400 hover:text-slate-600">
+                            <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                        </button>
+                    </div>
+                    <p id="ocrResultText" class="text-slate-600 whitespace-pre-wrap max-h-24 overflow-y-auto font-mono text-[11px] leading-relaxed"></p>
+                </div>
+            </section>
+        </div>
+
+        <!-- Bottom Quick Bar for Recent Leads & Export -->
+        <div class="mt-6 bg-white rounded-2xl border border-slate-200 shadow-sm p-4 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center">
+                    <i data-lucide="database" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <p class="text-sm font-bold text-slate-900">
+                        <span id="totalStoredCount">0</span> Leads Stored Locally
+                    </p>
+                    <p class="text-xs text-slate-500">
+                        <span id="pendingSyncCount">0</span> pending sync to Google Sheets
+                    </p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2.5">
+                <button type="button" onclick="exportLeadsCSV()" class="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-sm font-semibold border border-slate-300 transition">
+                    <i data-lucide="download" class="w-4 h-4"></i>
+                    <span>Export CSV</span>
+                </button>
+                <button type="button" onclick="openLeadsDrawer()" class="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold transition">
+                    <i data-lucide="list" class="w-4 h-4"></i>
+                    <span>View Recent Leads</span>
+                </button>
+            </div>
+        </div>
+    </main>
+
+    <!-- Hidden Canvas for Image Compression & QR Decoding -->
+    <canvas id="processingCanvas" class="hidden"></canvas>
+
+    <!-- ================= RECENT LEADS DRAWER ================= -->
+    <div id="leadsDrawerBackdrop" class="hidden fixed inset-0 z-40 bg-slate-900/50 backdrop-blur-xs" onclick="closeLeadsDrawer()"></div>
+    <aside id="leadsDrawer" class="fixed top-0 right-0 z-50 h-full w-full max-w-lg bg-white shadow-2xl transform translate-x-full transition-transform duration-300 flex flex-col">
+        <div class="p-5 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+            <div>
+                <h3 class="text-lg font-bold text-slate-900">Recent Leads</h3>
+                <p class="text-xs text-slate-500">IMTEX 2027 Stall Captures</p>
+            </div>
+            <div class="flex items-center gap-2">
+                <button onclick="exportLeadsCSV()" class="p-2.5 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-slate-700" title="Export CSV">
+                    <i data-lucide="download" class="w-4.5 h-4.5"></i>
+                </button>
+                <button onclick="closeLeadsDrawer()" class="p-2.5 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-slate-700" title="Close">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Search Bar -->
+        <div class="p-4 border-b border-slate-100 bg-white">
+            <div class="relative">
+                <i data-lucide="search" class="w-4.5 h-4.5 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                <input type="text" id="leadSearchInput" oninput="renderLeadsList()" placeholder="Search by name, company, mobile or note..."
+                    class="w-full pl-10 pr-4 py-2.5 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:ring-2 focus:ring-blue-500 outline-none">
+            </div>
+        </div>
+
+        <!-- Leads List -->
+        <div id="leadsListContainer" class="flex-1 overflow-y-auto p-4 space-y-3 bg-slate-50">
+            <!-- Populated by JS -->
+        </div>
+
+        <!-- Drawer Footer -->
+        <div class="p-4 border-t border-slate-200 bg-white flex items-center justify-between gap-3">
+            <button onclick="syncPendingLeads()" class="flex-1 flex items-center justify-center gap-2 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold transition">
+                <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                <span>Sync Pending</span>
+            </button>
+            <button onclick="confirmClearAllLeads()" class="px-4 py-3 rounded-xl bg-red-50 hover:bg-red-100 text-red-600 text-sm font-semibold border border-red-200 transition">
+                Clear All
+            </button>
+        </div>
+    </aside>
+
+    <!-- ================= SETTINGS MODAL ================= -->
+    <div id="settingsModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
+        <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-xl max-h-[90vh] flex flex-col overflow-hidden">
+            <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+                <div class="flex items-center gap-2.5">
+                    <i data-lucide="settings" class="w-5 h-5 text-blue-600"></i>
+                    <h3 class="text-lg font-bold text-slate-900">Sync &amp; Google Sheets Settings</h3>
+                </div>
+                <button onclick="closeSettingsModal()" class="p-2 rounded-lg hover:bg-slate-200 text-slate-600">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="p-6 overflow-y-auto space-y-5">
+                <!-- Script URL Input -->
+                <div>
+                    <label for="scriptUrlInput" class="block text-sm font-bold text-slate-800 mb-1.5">
+                        Google Apps Script Web App URL
+                    </label>
+                    <p class="text-xs text-slate-500 mb-2">
+                        Paste your deployed Web App URL to automatically push leads to Google Sheets &amp; card images to Google Drive. Leave blank to operate offline-only.
+                    </p>
+                    <input type="url" id="scriptUrlInput" placeholder="https://script.google.com/macros/s/AKfycb.../exec"
+                        class="w-full px-4 py-3 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:ring-2 focus:ring-blue-500 outline-none font-mono">
+                </div>
+
+                <!-- Buttons -->
+                <div class="flex flex-wrap gap-3">
+                    <button onclick="saveSettings()" class="flex-1 py-3 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold transition">
+                        Save Settings
+                    </button>
+                    <button onclick="syncPendingLeads()" class="flex-1 py-3 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-bold flex items-center justify-center gap-2 transition">
+                        <i data-lucide="upload-cloud" class="w-4 h-4"></i>
+                        Sync Pending Leads
+                    </button>
+                </div>
+
+                <!-- Toggle Google Apps Script Code -->
+                <div class="border border-slate-200 rounded-xl overflow-hidden">
+                    <button type="button" onclick="toggleScriptCode()" class="w-full px-4 py-3 bg-slate-50 hover:bg-slate-100 flex items-center justify-between text-sm font-bold text-slate-700 transition">
+                        <span class="flex items-center gap-2">
+                            <i data-lucide="code-2" class="w-4 h-4 text-blue-600"></i>
+                            View Google Apps Script Code
+                        </span>
+                        <i id="scriptChevron" data-lucide="chevron-down" class="w-4 h-4 transition-transform"></i>
+                    </button>
+                    <div id="scriptCodePanel" class="hidden border-t border-slate-200 bg-slate-900 p-4">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-xs font-semibold text-slate-400">Paste into Extensions → Apps Script in your Google Sheet</span>
+                            <button onclick="copyAppsScriptCode()" class="text-xs font-bold px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-500 text-white flex items-center gap-1">
+                                <i data-lucide="copy" class="w-3 h-3"></i> Copy
+                            </button>
+                        </div>
+                        <pre id="appsScriptCodeBlock" class="text-[11px] leading-relaxed text-emerald-300 font-mono overflow-x-auto max-h-60 p-2 bg-slate-950 rounded-lg"></pre>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= LIVE CAMERA MODAL ================= -->
+    <div id="liveCameraModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/90">
+        <div class="w-full max-w-lg bg-slate-900 rounded-2xl overflow-hidden border border-slate-700 shadow-2xl flex flex-col">
+            <div class="px-5 py-3.5 flex items-center justify-between border-b border-slate-800 text-white">
+                <span class="font-bold text-sm flex items-center gap-2">
+                    <i data-lucide="camera" class="w-4 h-4 text-blue-400"></i> Live Camera Preview
+                </span>
+                <button onclick="closeLiveCameraModal()" class="p-1.5 rounded-lg hover:bg-slate-800 text-slate-300">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div class="relative bg-black aspect-[4/3] flex items-center justify-center overflow-hidden">
+                <video id="liveVideo" autoplay playsinline class="w-full h-full object-cover"></video>
+                <div class="pointer-events-none absolute inset-8 border-2 border-blue-400/70 rounded-xl viewfinder-frame"></div>
+            </div>
+            <div class="p-4 flex items-center justify-center gap-3 bg-slate-900">
+                <button type="button" onclick="captureFromLiveCamera()" class="flex items-center gap-2 px-6 py-3.5 rounded-full bg-blue-600 hover:bg-blue-500 text-white font-bold text-sm shadow-lg transition">
+                    <i data-lucide="aperture" class="w-5 h-5"></i> Capture Snapshot
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= CUSTOM CONFIRM MODAL (No alert/confirm) ================= -->
+    <div id="confirmModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60">
+        <div class="bg-white rounded-2xl shadow-xl max-w-sm w-full p-6 space-y-4">
+            <h4 id="confirmTitle" class="text-lg font-bold text-slate-900">Are you sure?</h4>
+            <p id="confirmMessage" class="text-sm text-slate-600"></p>
+            <div class="flex gap-3 pt-2">
+                <button id="confirmCancelBtn" class="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm">Cancel</button>
+                <button id="confirmOkBtn" class="flex-1 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold text-sm">Confirm</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= TOAST NOTIFICATION ================= -->
+    <div id="toastContainer" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-[60] flex flex-col gap-2 pointer-events-none w-[90%] max-w-md items-center"></div>
+
+    <script>
+        // ============================================================
+        // CONFIGURATION & STATE
+        // ============================================================
+        const STORAGE_KEY_LEADS = 'micromation_imtex2027_leads_v1';
+        const STORAGE_KEY_URL = 'micromation_imtex2027_script_url_v1';
+
+        const QUICK_TAGS = [
+            'New CNC Machine',
+            'Retrofit / Upgrade',
+            'Motion Control',
+            'Spare Parts',
+            'Request Quote',
+            'Demo Needed'
+        ];
+
+        const APPS_SCRIPT_TEMPLATE = `function doPost(e) {
+  try {
+    var sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
+    var data = JSON.parse(e.postData.contents);
+    
+    // Create header row if empty
+    if (sheet.getLastRow() === 0) {
+      sheet.appendRow(["Timestamp", "ID", "Name", "Mobile", "Company", "Notes", "Card Image Link"]);
+    }
+    
+    var imageUrl = "";
+    if (data.imageBase64 && data.imageBase64.indexOf("data:image") === 0) {
+      var folderName = "IMTEX_2027_Visiting_Cards";
+      var folders = DriveApp.getFoldersByName(folderName);
+      var folder = folders.hasNext() ? folders.next() : DriveApp.createFolder(folderName);
+      
+      var base64 = data.imageBase64.split(",")[1];
+      var blob = Utilities.newBlob(Utilities.base64Decode(base64), "image/jpeg", 
+        (data.company || "Lead") + "_" + (data.name || data.id) + ".jpg");
+      var file = folder.createFile(blob);
+      file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+      imageUrl = file.getUrl();
+    }
+    
+    sheet.appendRow([
+      data.timestamp || new Date().toISOString(),
+      data.id || "",
+      data.name || "",
+      "'" + (data.mobile || ""),
+      data.company || "",
+      data.notes || "",
+      imageUrl
+    ]);
+    
+    return ContentService.createTextOutput(JSON.stringify({ status: "success", imageUrl: imageUrl }))
+      .setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    return ContentService.createTextOutput(JSON.stringify({ status: "error", message: err.toString() }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+}`;
+
+        let leads = [];
+        let currentCardDataUrl = null;
+        let liveStream = null;
+        let isSyncing = false;
+
+        // ============================================================
+        // INITIALIZATION
+        // ============================================================
+        document.addEventListener('DOMContentLoaded', () => {
+            loadState();
+            renderQuickTags();
+            document.getElementById('appsScriptCodeBlock').textContent = APPS_SCRIPT_TEMPLATE;
+            updateDashboardStats();
+            lucide.createIcons();
+        });
+
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY_LEADS);
+                leads = raw ? JSON.parse(raw) : [];
+            } catch (e) {
+                console.error('Failed to load leads from localStorage:', e);
+                leads = [];
+            }
+            const savedUrl = localStorage.getItem(STORAGE_KEY_URL) || '';
+            document.getElementById('scriptUrlInput').value = savedUrl;
+        }
+
+        function persistLeads() {
+            try {
+                localStorage.setItem(STORAGE_KEY_LEADS, JSON.stringify(leads));
+            } catch (e) {
+                showToast('Storage almost full! Export CSV & sync leads.', 'error');
+            }
+            updateDashboardStats();
+        }
+
+        // ============================================================
+        // UI HELPERS (Toasts, Stats, Quick Tags)
+        // ============================================================
+        function renderQuickTags() {
+            const container = document.getElementById('quickTagsContainer');
+            container.innerHTML = '';
+            QUICK_TAGS.forEach(tag => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'px-3.5 py-2 rounded-full text-xs sm:text-sm font-semibold bg-slate-100 hover:bg-blue-50 hover:text-blue-700 hover:border-blue-300 text-slate-700 border border-slate-200 active:scale-95 transition';
+                btn.textContent = '+ ' + tag;
+                btn.onclick = () => appendTagToNotes(tag);
+                container.appendChild(btn);
+            });
+        }
+
+        function appendTagToNotes(tag) {
+            const textarea = document.getElementById('leadNotes');
+            const current = textarea.value.trim();
+            if (current.includes(tag)) {
+                showToast(`"${tag}" already added`, 'info');
+                return;
+            }
+            textarea.value = current ? `${current}; ${tag}` : tag;
+            textarea.focus();
+        }
+
+        function updateDashboardStats() {
+            const todayStr = new Date().toISOString().slice(0, 10);
+            const todayCount = leads.filter(l => (l.timestamp || '').startsWith(todayStr)).length;
+            const pendingCount = leads.filter(l => l.syncStatus !== 'synced').length;
+
+            document.getElementById('todayCountBadge').textContent = todayCount;
+            document.getElementById('totalStoredCount').textContent = leads.length;
+            document.getElementById('pendingSyncCount').textContent = pendingCount;
+
+            // Update Header Sync Pill
+            const scriptUrl = localStorage.getItem(STORAGE_KEY_URL) || '';
+            const dot = document.getElementById('syncDot');
+            const text = document.getElementById('syncStatusText');
+
+            if (!scriptUrl) {
+                dot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400';
+                text.textContent = 'Local Mode';
+            } else if (pendingCount > 0) {
+                dot.className = 'w-2.5 h-2.5 rounded-full bg-blue-400 pulse-dot';
+                text.textContent = `${pendingCount} Pending`;
+            } else {
+                dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400';
+                text.textContent = 'All Synced';
+            }
+        }
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toastContainer');
+            const el = document.createElement('div');
+            const colors = {
+                success: 'bg-slate-900 text-white border-emerald-500',
+                error: 'bg-red-600 text-white border-red-400',
+                info: 'bg-slate-800 text-white border-blue-400'
+            };
+            const icons = {
+                success: 'check-circle-2',
+                error: 'alert-circle',
+                info: 'info'
+            };
+            el.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl shadow-lg border-l-4 text-sm font-semibold transition-all duration-300 translate-y-2 opacity-0 ${colors[type] || colors.info}`;
+            el.innerHTML = `<i data-lucide="${icons[type] || 'info'}" class="w-4.5 h-4.5 shrink-0"></i><span>${message}</span>`;
+            container.appendChild(el);
+            lucide.createIcons({ nodes: [el] });
+
+            requestAnimationFrame(() => {
+                el.classList.remove('translate-y-2', 'opacity-0');
+            });
+            setTimeout(() => {
+                el.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => el.remove(), 300);
+            }, 3200);
+        }
+
+        // Custom confirmation modal (replaces native confirm)
+        function showConfirmModal(title, message, onConfirm) {
+            const modal = document.getElementById('confirmModal');
+            document.getElementById('confirmTitle').textContent = title;
+            document.getElementById('confirmMessage').textContent = message;
+            modal.classList.remove('hidden');
+
+            const cleanup = () => {
+                modal.classList.add('hidden');
+                okBtn.onclick = null;
+                cancelBtn.onclick = null;
+            };
+            const okBtn = document.getElementById('confirmOkBtn');
+            const cancelBtn = document.getElementById('confirmCancelBtn');
+            okBtn.onclick = () => { cleanup(); onConfirm(); };
+            cancelBtn.onclick = cleanup;
+        }
+
+        // ============================================================
+        // FORM HANDLING
+        // ============================================================
+        async function handleSaveLead(e) {
+            e.preventDefault();
+            const name = document.getElementById('leadName').value.trim();
+            const mobile = document.getElementById('leadMobile').value.trim();
+            const company = document.getElementById('leadCompany').value.trim();
+            const notes = document.getElementById('leadNotes').value.trim();
+
+            if (!name || !mobile || !company) {
+                showToast('Please fill Name, Mobile & Company.', 'error');
+                return;
+            }
+
+            const newLead = {
+                id: 'MS-' + Date.now().toString(36).toUpperCase(),
+                timestamp: new Date().toISOString(),
+                name,
+                mobile,
+                company,
+                notes,
+                imageBase64: currentCardDataUrl || '',
+                syncStatus: 'local'
+            };
+
+            leads.unshift(newLead);
+            persistLeads();
+            showToast(`Saved lead for ${name}!`, 'success');
+            clearForm(false);
+
+            // Attempt auto-sync if Web App URL is configured
+            const scriptUrl = (localStorage.getItem(STORAGE_KEY_URL) || '').trim();
+            if (scriptUrl) {
+                await syncSingleLead(newLead, scriptUrl);
+                persistLeads();
+            }
+        }
+
+        function clearForm(showMessage = false) {
+            document.getElementById('leadForm').reset();
+            document.getElementById('autoFillBadge').classList.add('hidden');
+            clearCapturedImage();
+            document.getElementById('ocrResultBox').classList.add('hidden');
+            if (showMessage) showToast('Form cleared', 'info');
+        }
+
+        // ============================================================
+        // IMAGE CAPTURE, COMPRESSION & LIVE CAMERA
+        // ============================================================
+        function handleImageUpload(event, mode) {
+            const file = event.target.files && event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(evt) {
+                compressImage(evt.target.result, 1024, 0.72, (compressedDataUrl) => {
+                    setCapturedImage(compressedDataUrl);
+                    if (mode === 'qr') {
+                        const found = decodeQRFromDataUrl(compressedDataUrl);
+                        if (!found) {
+                            showToast('No QR code detected. Try "Read Card (OCR)" instead!', 'info');
+                        }
+                    } else {
+                        showToast('Card captured! Tap "Read Card (OCR)" to auto-fill.', 'info');
+                    }
+                });
+            };
+            reader.readAsDataURL(file);
+            event.target.value = ''; // reset input so same file can be re-selected
+        }
+
+        function compressImage(dataUrl, maxDim, quality, callback) {
+            const img = new Image();
+            img.onload = () => {
+                const canvas = document.getElementById('processingCanvas');
+                let w = img.width;
+                let h = img.height;
+                if (w > maxDim || h > maxDim) {
+                    if (w > h) {
+                        h = Math.round((h * maxDim) / w);
+                        w = maxDim;
+                    } else {
+                        w = Math.round((w * maxDim) / h);
+                        h = maxDim;
+                    }
+                }
+                canvas.width = w;
+                canvas.height = h;
+                const ctx = canvas.getContext('2d');
+                ctx.drawImage(img, 0, 0, w, h);
+                callback(canvas.toDataURL('image/jpeg', quality));
+            };
+            img.src = dataUrl;
+        }
+
+        function setCapturedImage(dataUrl) {
+            currentCardDataUrl = dataUrl;
+            const imgEl = document.getElementById('cardPreviewImg');
+            imgEl.src = dataUrl;
+            imgEl.classList.remove('hidden');
+            document.getElementById('previewPlaceholder').classList.add('hidden');
+            document.getElementById('removeImgBtn').classList.remove('hidden');
+            document.getElementById('smartActionBar').classList.remove('hidden');
+            document.getElementById('attachedCardStatus').classList.remove('hidden');
+        }
+
+        function clearCapturedImage() {
+            currentCardDataUrl = null;
+            const imgEl = document.getElementById('cardPreviewImg');
+            imgEl.src = '';
+            imgEl.classList.add('hidden');
+            document.getElementById('previewPlaceholder').classList.remove('hidden');
+            document.getElementById('removeImgBtn').classList.add('hidden');
+            document.getElementById('smartActionBar').classList.add('hidden');
+            document.getElementById('attachedCardStatus').classList.add('hidden');
+            document.getElementById('ocrProgressWrap').classList.add('hidden');
+        }
+
+        // Live Camera Modal
+        async function openLiveCameraModal() {
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                showToast('Live camera not available. Using native camera capture.', 'info');
+                document.getElementById('cardFileInput').click();
+                return;
+            }
+            try {
+                liveStream = await navigator.mediaDevices.getUserMedia({
+                    video: { facingMode: { ideal: 'environment' } },
+                    audio: false
+                });
+                const video = document.getElementById('liveVideo');
+                video.srcObject = liveStream;
+                document.getElementById('liveCameraModal').classList.remove('hidden');
+            } catch (err) {
+                showToast('Camera permission denied. Use Capture button.', 'error');
+                document.getElementById('cardFileInput').click();
+            }
+        }
+
+        function closeLiveCameraModal() {
+            if (liveStream) {
+                liveStream.getTracks().forEach(t => t.stop());
+                liveStream = null;
+            }
+            document.getElementById('liveCameraModal').classList.add('hidden');
+        }
+
+        function captureFromLiveCamera() {
+            const video = document.getElementById('liveVideo');
+            const canvas = document.getElementById('processingCanvas');
+            canvas.width = video.videoWidth || 1024;
+            canvas.height = video.videoHeight || 768;
+            canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+            const dataUrl = canvas.toDataURL('image/jpeg', 0.72);
+            closeLiveCameraModal();
+            setCapturedImage(dataUrl);
+            const foundQR = decodeQRFromDataUrl(dataUrl);
+            if (!foundQR) {
+                showToast('Snapshot saved! Tap "Read Card (OCR)" to extract text.', 'info');
+            }
+        }
+
+        // ============================================================
+        // SMART QR / VCARD PARSER (jsQR)
+        // ============================================================
+        function decodeQRFromCurrentImage() {
+            if (!currentCardDataUrl) return;
+            const found = decodeQRFromDataUrl(currentCardDataUrl);
+            if (!found) {
+                showToast('No QR code found in this image.', 'info');
+            }
+        }
+
+        function decodeQRFromDataUrl(dataUrl) {
+            try {
+                const img = new Image();
+                img.src = dataUrl;
+                const canvas = document.getElementById('processingCanvas');
+                const ctx = canvas.getContext('2d');
+                if (!canvas.width || !canvas.height) return false;
+                const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+                const code = jsQR(imageData.data, imageData.width, imageData.height, {
+                    inversionAttempts: 'attemptBoth'
+                });
+
+                if (code && code.data) {
+                    parseQRContentAndFill(code.data);
+                    return true;
+                }
+            } catch (err) {
+                console.error('QR Decode error:', err);
+            }
+            return false;
+        }
+
+        function parseQRContentAndFill(rawText) {
+            const resultBox = document.getElementById('ocrResultBox');
+            const resultText = document.getElementById('ocrResultText');
+            resultText.textContent = rawText;
+            resultBox.classList.remove('hidden');
+
+            let name = '', mobile = '', company = '', note = '';
+
+            if (/BEGIN:VCARD/i.test(rawText)) {
+                const lines = rawText.split(/\r?\n/);
+                lines.forEach(line => {
+                    if (/^FN[:;]/i.test(line)) {
+                        name = line.split(':').slice(1).join(':').trim();
+                    } else if (/^N[:;]/i.test(line) && !name) {
+                        const parts = line.split(':').slice(1).join(':').split(';');
+                        name = [parts[1], parts[0]].filter(Boolean).join(' ').trim();
+                    } else if (/^TEL/i.test(line) && !mobile) {
+                        mobile = line.split(':').slice(1).join(':').trim();
+                    } else if (/^ORG[:;]/i.test(line)) {
+                        company = line.split(':').slice(1).join(':').split(';')[0].trim();
+                    }
+                });
+            } else {
+                // Plain text or URL fallback
+                const phoneMatch = rawText.match(/(\+?\d[\d\s\-().]{8,16}\d)/);
+                if (phoneMatch) mobile = phoneMatch[0].trim();
+                note = rawText.trim();
+            }
+
+            if (name) document.getElementById('leadName').value = name;
+            if (mobile) document.getElementById('leadMobile').value = mobile;
+            if (company) document.getElementById('leadCompany').value = company;
+            if (note && !name) {
+                const notesEl = document.getElementById('leadNotes');
+                notesEl.value = notesEl.value ? `${notesEl.value}\n${note}` : note;
+            }
+
+            document.getElementById('autoFillBadge').classList.remove('hidden');
+            showToast('QR Code parsed & form auto-filled!', 'success');
+        }
+
+        // ============================================================
+        // SMART VISITING CARD OCR (Tesseract.js)
+        // ============================================================
+        async function runCardOCR() {
+            if (!currentCardDataUrl) return;
+            const progressWrap = document.getElementById('ocrProgressWrap');
+            const progressBar = document.getElementById('ocrProgressBar');
+            const statusLabel = document.getElementById('ocrStatusLabel');
+            const percentLabel = document.getElementById('ocrPercentLabel');
+            const runBtn = document.getElementById('runOcrBtn');
+
+            progressWrap.classList.remove('hidden');
+            runBtn.disabled = true;
+            runBtn.classList.add('opacity-60');
+
+            try {
+                const result = await Tesseract.recognize(currentCardDataUrl, 'eng', {
+                    logger: m => {
+                        if (m.status === 'recognizing text') {
+                            const pct = Math.round((m.progress || 0) * 100);
+                            progressBar.style.width = pct + '%';
+                            percentLabel.textContent = pct + '%';
+                        } else {
+                            statusLabel.innerHTML = `<i data-lucide="loader-2" class="w-3.5 h-3.5 animate-spin"></i> ${m.status}...`;
+                            lucide.createIcons({ nodes: [statusLabel] });
+                        }
+                    }
+                });
+
+                const text = (result.data && result.data.text) ? result.data.text.trim() : '';
+                if (!text) {
+                    showToast('Could not read clear text. Try a closer photo.', 'error');
+                } else {
+                    autoFillFromOCRText(text);
+                }
+            } catch (err) {
+                console.error('OCR Error:', err);
+                showToast('OCR failed (check internet for first-time engine load).', 'error');
+            } finally {
+                runBtn.disabled = false;
+                runBtn.classList.remove('opacity-60');
+                setTimeout(() => progressWrap.classList.add('hidden'), 900);
+            }
+        }
+
+        function autoFillFromOCRText(text) {
+            const resultBox = document.getElementById('ocrResultBox');
+            const resultText = document.getElementById('ocrResultText');
+            resultText.textContent = text;
+            resultBox.classList.remove('hidden');
+
+            // Detect Indian / international mobile numbers
+            const phoneMatches = text.match(/(\+?\d{1,3}[\s\-]?)?(\d{5}[\s\-]?\d{5}|\d{10}|\d{3}[\s\-]?\d{3}[\s\-]?\d{4})/g);
+            if (phoneMatches && phoneMatches.length > 0 && !document.getElementById('leadMobile').value) {
+                document.getElementById('leadMobile').value = phoneMatches[0].trim();
+            }
+
+            // Heuristic suggestions for Name & Company
+            const cleanLines = text.split(/\r?\n/)
+                .map(l => l.replace(/[^a-zA-Z0-9\s.&,-]/g, '').trim())
+                .filter(l => l.length >= 3 && !l.includes('@') && !/^www\./i.test(l) && !/^\d[\d\s-]+$/.test(l));
+
+            const companyLine = cleanLines.find(l => /(pvt|ltd|llp|inc|corp|engineering|industries|systems|solutions|machines|automation|technologies|tools)/i.test(l));
+            if (companyLine && !document.getElementById('leadCompany').value) {
+                document.getElementById('leadCompany').value = companyLine;
+            }
+
+            const nameLine = cleanLines.find(l => l !== companyLine && /^[A-Za-z.\s]{4,35}$/.test(l));
+            if (nameLine && !document.getElementById('leadName').value) {
+                document.getElementById('leadName').value = nameLine;
+            }
+
+            document.getElementById('autoFillBadge').classList.remove('hidden');
+            showToast('Card read! Please verify suggested fields before saving.', 'success');
+        }
+
+        // ============================================================
+        // RECENT LEADS DRAWER
+        // ============================================================
+        function openLeadsDrawer() {
+            renderLeadsList();
+            document.getElementById('leadsDrawerBackdrop').classList.remove('hidden');
+            requestAnimationFrame(() => {
+                document.getElementById('leadsDrawer').classList.remove('translate-x-full');
+            });
+        }
+
+        function closeLeadsDrawer() {
+            document.getElementById('leadsDrawer').classList.add('translate-x-full');
+            setTimeout(() => {
+                document.getElementById('leadsDrawerBackdrop').classList.add('hidden');
+            }, 300);
+        }
+
+        function renderLeadsList() {
+            const container = document.getElementById('leadsListContainer');
+            const query = (document.getElementById('leadSearchInput').value || '').toLowerCase().trim();
+
+            const filtered = leads.filter(l => {
+                if (!query) return true;
+                return (l.name || '').toLowerCase().includes(query) ||
+                       (l.company || '').toLowerCase().includes(query) ||
+                       (l.mobile || '').toLowerCase().includes(query) ||
+                       (l.notes || '').toLowerCase().includes(query);
+            });
+
+            if (filtered.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-12 text-slate-400">
+                        <i data-lucide="inbox" class="w-10 h-10 mx-auto mb-2 opacity-60"></i>
+                        <p class="text-sm font-semibold">No leads found</p>
+                    </div>`;
+                lucide.createIcons({ nodes: [container] });
+                return;
+            }
+
+            container.innerHTML = filtered.map(lead => {
+                const timeStr = new Date(lead.timestamp).toLocaleString([], {
+                    month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'
+                });
+                const badge = lead.syncStatus === 'synced'
+                    ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700">Synced</span>'
+                    : '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">Local</span>';
+
+                const thumb = lead.imageBase64
+                    ? `<img src="${lead.imageBase64}" alt="Card" class="w-14 h-14 rounded-lg object-cover border border-slate-200 shrink-0">`
+                    : `<div class="w-14 h-14 rounded-lg bg-slate-200/70 text-slate-400 flex items-center justify-center shrink-0"><i data-lucide="user" class="w-5 h-5"></i></div>`;
+
+                return `
+                    <div class="bg-white rounded-xl border border-slate-200 p-3.5 shadow-2xs flex gap-3 items-start">
+                        ${thumb}
+                        <div class="flex-1 min-w-0">
+                            <div class="flex items-start justify-between gap-2">
+                                <h4 class="font-bold text-slate-900 text-sm truncate">${escapeHtml(lead.name)}</h4>
+                                ${badge}
+                            </div>
+                            <p class="text-xs font-semibold text-blue-600 truncate">${escapeHtml(lead.company)}</p>
+                            <p class="text-xs text-slate-600 mt-0.5">${escapeHtml(lead.mobile)}</p>
+                            ${lead.notes ? `<p class="text-xs text-slate-500 mt-1.5 line-clamp-2 bg-slate-50 rounded-lg px-2 py-1">${escapeHtml(lead.notes)}</p>` : ''}
+                            <p class="text-[10px] text-slate-400 mt-1.5">${timeStr}</p>
+                        </div>
+                    </div>`;
+            }).join('');
+
+            lucide.createIcons({ nodes: [container] });
+        }
+
+        function escapeHtml(str) {
+            return String(str || '').replace(/[&<>"']/g, s => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            }[s]));
+        }
+
+        function confirmClearAllLeads() {
+            if (leads.length === 0) return;
+            showConfirmModal(
+                'Clear all local leads?',
+                'Make sure you have exported a CSV backup or synced to Google Sheets first. This cannot be undone.',
+                () => {
+                    leads = [];
+                    persistLeads();
+                    renderLeadsList();
+                    showToast('All local leads cleared', 'info');
+                }
+            );
+        }
+
+        // ============================================================
+        // GOOGLE SHEETS & DRIVE SYNC + SETTINGS
+        // ============================================================
+        function openSettingsModal() {
+            document.getElementById('settingsModal').classList.remove('hidden');
+        }
+
+        function closeSettingsModal() {
+            document.getElementById('settingsModal').classList.add('hidden');
+        }
+
+        function saveSettings() {
+            const url = document.getElementById('scriptUrlInput').value.trim();
+            localStorage.setItem(STORAGE_KEY_URL, url);
+            updateDashboardStats();
+            showToast(url ? 'Google Sheets URL saved!' : 'Switched to Local Mode', 'success');
+            closeSettingsModal();
+        }
+
+        function toggleScriptCode() {
+            const panel = document.getElementById('scriptCodePanel');
+            const chev = document.getElementById('scriptChevron');
+            panel.classList.toggle('hidden');
+            chev.classList.toggle('rotate-180');
+        }
+
+        function copyAppsScriptCode() {
+            const code = document.getElementById('appsScriptCodeBlock').textContent;
+            const ta = document.createElement('textarea');
+            ta.value = code;
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            document.body.removeChild(ta);
+            showToast('Apps Script code copied!', 'success');
+        }
+
+        async function syncSingleLead(lead, scriptUrl) {
+            try {
+                // Using mode: 'no-cors' guarantees POST reaches Apps Script Web App from iPad Safari
+                await fetch(scriptUrl, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify(lead)
+                });
+                lead.syncStatus = 'synced';
+                return true;
+            } catch (err) {
+                console.warn('Sync failed for', lead.id, err);
+                return false;
+            }
+        }
+
+        async function syncPendingLeads() {
+            const scriptUrl = (localStorage.getItem(STORAGE_KEY_URL) || '').trim();
+            if (!scriptUrl) {
+                showToast('Please configure your Google Apps Script URL first.', 'info');
+                openSettingsModal();
+                return;
+            }
+            const pending = leads.filter(l => l.syncStatus !== 'synced');
+            if (pending.length === 0) {
+                showToast('All leads are already synced!', 'success');
+                return;
+            }
+            if (isSyncing) return;
+            isSyncing = true;
+            showToast(`Syncing ${pending.length} lead(s)...`, 'info');
+
+            let successCount = 0;
+            for (const lead of pending) {
+                const ok = await syncSingleLead(lead, scriptUrl);
+                if (ok) successCount++;
+            }
+
+            isSyncing = false;
+            persistLeads();
+            renderLeadsList();
+            showToast(`Synced ${successCount} of ${pending.length} lead(s)!`, successCount > 0 ? 'success' : 'error');
+        }
+
+        // ============================================================
+        // OFFLINE CSV EXPORT
+        // ============================================================
+        function exportLeadsCSV() {
+            if (leads.length === 0) {
+                showToast('No leads to export yet.', 'info');
+                return;
+            }
+            const headers = ['ID', 'Timestamp', 'Name', 'Mobile', 'Company', 'Notes', 'Sync Status', 'Has Card Image'];
+            const rows = leads.map(l => [
+                l.id,
+                l.timestamp,
+                l.name,
+                l.mobile,
+                l.company,
+                l.notes,
+                l.syncStatus,
+                l.imageBase64 ? 'Yes' : 'No'
+            ].map(val => `"${String(val || '').replace(/"/g, '""')}"`).join(','));
+
+            const csv = [headers.join(','), ...rows].join('\n');
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `Micromation_IMTEX2027_Leads_${new Date().toISOString().slice(0, 10)}.csv`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast('CSV exported successfully!', 'success');
+        }
+    </script>
+</body>
+</html>
